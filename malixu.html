@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MXU AI — Chat</title>
+
+  <!-- Google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg1: #0f1724;
+      --card: rgba(255,255,255,0.05);
+      --glass: rgba(255,255,255,0.04);
+      --accent1: #ff3b3b;
+      --accent2: #ff7a18;
+      --accent3: #7b61ff;
+      --muted: rgba(255,255,255,0.65);
+      --success: #21d07a;
+      --danger: #ff6b6b;
+      --max-width: 1100px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(123,97,255,0.12), transparent),
+                  radial-gradient(900px 400px at 95% 90%, rgba(255,122,24,0.06), transparent),
+                  linear-gradient(180deg, var(--bg1), #061020 120%);
+      color: #e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .container{
+      max-width:var(--max-width);
+      margin:32px auto;
+      padding:28px;
+      display:grid;
+      grid-template-columns: 300px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Left Sidebar */
+    .sidebar{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:18px;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      min-height:520px;
+    }
+
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    .brand img{
+      width:56px;
+      height:56px;
+      border-radius:10px;
+      object-fit:cover;
+      box-shadow: 0 8px 30px rgba(123,97,255,0.14);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .brand h1{
+      font-size:18px;
+      margin:0;
+      letter-spacing:0.6px;
+      font-weight:700;
+    }
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+
+    .nav{
+      margin-top:12px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .nav button{
+      background:transparent;
+      color:var(--muted);
+      border:1px solid rgba(255,255,255,0.03);
+      padding:10px 12px;
+      border-radius:10px;
+      text-align:left;
+      cursor:pointer;
+      font-weight:600;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .nav button.active{ background: linear-gradient(90deg, rgba(123,97,255,0.12), rgba(255,122,24,0.04)); color: white; border-color: rgba(123,97,255,0.18) }
+
+    .meta{
+      margin-top:18px;
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.5;
+    }
+
+    /* Main card */
+    .chat-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;
+      padding:18px;
+      box-shadow: 0 10px 50px rgba(2,6,23,0.55);
+      min-height:520px;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+    }
+
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:12px;
+      justify-content:space-between;
+    }
+
+    .model-badge{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .model-badge .title{
+      font-weight:700;
+      letter-spacing:0.6px;
+    }
+    .model-badge .desc{
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .btn{
+      background: linear-gradient(90deg,var(--accent3),var(--accent2));
+      border:none;
+      color:white;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow:0 6px 18px rgba(123,97,255,0.12);
+    }
+    .btn.ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.04);
+      color:var(--muted);
+      font-weight:600;
+      box-shadow:none;
+    }
+
+    /* messages area */
+    .messages{
+      flex:1 1 auto;
+      overflow:auto;
+      padding:14px;
+      border-radius:10px;
+      border:1px dashed rgba(255,255,255,0.02);
+      margin-bottom:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    }
+
+    .msg{
+      display:flex;
+      gap:12px;
+      margin-bottom:12px;
+      align-items:flex-start;
+    }
+    .msg .avatar{
+      width:36px;height:36px;border-radius:8px;flex:0 0 36px;background:#112233;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;
+    }
+    .msg.user{justify-content:flex-end}
+    .bubble{
+      max-width:75%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:10px 12px;
+      border-radius:12px;
+      color: #e9f2ff;
+      line-height:1.45;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.02);
+      font-size:14px;
+    }
+    .msg.user .bubble{
+      background: linear-gradient(90deg, rgba(123,97,255,0.14), rgba(255,122,24,0.06));
+      color:#fff;
+      border-color: rgba(123,97,255,0.12);
+      text-align:right;
+      margin-left:auto;
+    }
+
+    .input-area{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      padding-top:6px;
+      border-top:1px solid rgba(255,255,255,0.02);
+    }
+    .input-area textarea{
+      resize:none;
+      flex:1 1 auto;
+      min-height:46px;
+      max-height:140px;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.03);
+      background:transparent;
+      color:inherit;
+      font-size:14px;
+      outline:none;
+    }
+    .small{
+      font-size:12px;color:var(--muted);
+      padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;
+    }
+
+    /* footer credits */
+    .footer{
+      margin-top:18px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    /* helpers */
+    .typing-dot{display:inline-block;margin-left:6px}
+    .typing-dot > i{display:inline-block;width:6px;height:6px;border-radius:50%;background:white;margin-right:5px;opacity:0.15;animation: blink 1.1s infinite}
+    .typing-dot > i:nth-child(2){animation-delay:0.16s}
+    .typing-dot > i:nth-child(3){animation-delay:0.32s}
+    @keyframes blink{0%{opacity:0.15}50%{opacity:1}100%{opacity:0.15}}
+
+    /* responsive */
+    @media (max-width: 880px){
+      .container{grid-template-columns: 1fr; padding:16px}
+      .sidebar{order:2}
+      .chat-card{order:1}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" role="main">
+    <!-- LEFT: Sidebar -->
+    <aside class="sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <!-- Save your uploaded image as 'logo.jpg' in same folder -->
+        <img src="logo.jpg" alt="MXU AI Logo" id="siteLogo" onerror="this.style.opacity=0.85;this.style.objectFit='cover'"/>
+        <div>
+          <h1>MXU AI</h1>
+          <p>Smart assistant • Prototype</p>
+        </div>
+      </div>
+
+      <div class="nav" role="navigation" aria-label="Main menu">
+        <button id="newChatBtn" class="active">+ New Chat</button>
+        <button id="exportBtn">Export Conversation</button>
+        <button id="clearBtn" class="">Clear Chat</button>
+      </div>
+
+      <div class="meta">
+        <strong>Tips</strong>
+        <ul style="padding-left:16px; margin:8px 0 0 0;">
+          <li>Type your question and press Enter or Send.</li>
+          <li>Export to save the chat as a .txt file.</li>
+          <li>No backend needed — demo responses are local & instant.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- RIGHT: Chat card -->
+    <section class="chat-card" aria-label="MXU AI Chat">
+      <div class="topbar">
+        <div class="model-badge">
+          <div>
+            <div class="title">MXU AI</div>
+            <div class="desc">Professional demo • Local-only</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="exampleBtn" class="btn ghost">Examples</button>
+          <button id="systemInfoBtn" class="btn">About</button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite" aria-atomic="false">
+        <!-- messages appended here -->
+      </div>
+
+      <div class="input-area" role="region" aria-label="Message input">
+        <textarea id="prompt" placeholder="Type your message... (Shift+Enter for newline)" aria-label="Type your message"></textarea>
+        <button id="sendBtn" class="btn" aria-label="Send message">Send</button>
+      </div>
+
+      <div class="footer">
+        <div>Built with ♥ for MXU — Demo only</div>
+        <div style="color:var(--muted)">Local demo • No server</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // MXU AI — demo frontend
+    (function(){
+      const messagesEl = document.getElementById('messages');
+      const promptEl = document.getElementById('prompt');
+      const sendBtn = document.getElementById('sendBtn');
+      const newChatBtn = document.getElementById('newChatBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const exampleBtn = document.getElementById('exampleBtn');
+      const siteLogo = document.getElementById('siteLogo');
+
+      const STORAGE_KEY = 'mxuai_demo_chat_v1';
+
+      // Sample replies (demo)
+      const cannedReplies = [
+        "Sure — here's a concise explanation: ",
+        "Great question! In short: ",
+        "I can help with that. First step: ",
+        "Here's a friendly summary of what you asked: ",
+        "Let's break it down into simple steps: "
+      ];
+
+      // Init: load saved conversation
+      let state = { messages: [] };
+      function loadState(){
+        try{
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if(raw) state = JSON.parse(raw);
+        }catch(e){ console.warn('load failed', e) }
+      }
+      function saveState(){
+        try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+      }
+
+      function niceTime(){
+        const d = new Date();
+        return d.toLocaleString();
+      }
+
+      // Render messages
+      function renderMessages(){
+        messagesEl.innerHTML = '';
+        state.messages.forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant');
+          const avatar = document.createElement('div');
+          avatar.className = 'avatar';
+          avatar.textContent = m.role === 'user' ? 'U' : 'MX';
+          const bubble = document.createElement('div');
+          bubble.className = 'bubble';
+          bubble.innerHTML = sanitize(m.content).replace(/\n/g, '<br/>');
+          div.appendChild(avatar);
+          div.appendChild(bubble);
+          messagesEl.appendChild(div);
+        });
+        // scroll bottom
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      // Sanitize minimal (we only generate text)
+      function sanitize(text){
+        return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      }
+
+      // Add message
+      function pushMessage(role, content){
+        state.messages.push({ role, content, time: niceTime() });
+        saveState();
+        renderMessages();
+      }
+
+      // Simulate AI typing and response
+      async function simulateResponse(userText){
+        // show typing bubble
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'msg';
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        avatar.textContent = 'MX';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = '<span class="typing-dot"><i></i><i></i><i></i></span> Responding...';
+        typingDiv.appendChild(avatar);
+        typingDiv.appendChild(bubble);
+        messagesEl.appendChild(typingDiv);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        // build response text (simple demo "AI")
+        // Combine canned reply + transformation of user text (keeps it safe & local)
+        const prefix = cannedReplies[Math.floor(Math.random()*cannedReplies.length)];
+        // Simple "smart" transformation:
+        const summary = simpleSummarize(userText);
+        const responseText = prefix + summary;
+
+        // Typing effect
+        await wait(700); // small pause before typing
+        bubble.innerHTML = ''; // clear
+        const typingSpeed = 22; // ms per char
+        for(let i=0;i<responseText.length;i++){
+          bubble.innerHTML = sanitize(responseText.slice(0,i+1)).replace(/\n/g,'<br/>');
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+          await wait(typingSpeed + Math.floor(Math.random()*12));
+        }
+
+        // finalize: push assistant message, remove typing placeholder and re-render
+        state.messages.push({ role:'assistant', content: responseText, time: niceTime() });
+        saveState();
+        renderMessages();
+      }
+
+      // Utility wait
+      function wait(ms){
+        return new Promise(r => setTimeout(r, ms));
+      }
+
+      // Very simple "summary" generator (demo only)
+      function simpleSummarize(text){
+        text = text.trim();
+        if(text.length === 0) return "Could you provide more detail?";
+        // If question contains "how" or "why" or "explain", answer slightly different:
+        const lowered = text.toLowerCase();
+        if(lowered.startsWith('how') || lowered.includes(' how ')) {
+          return "I'll list the practical steps you can take: 1) Clarify the goal. 2) Break the task into small steps. 3) Iterate and test. If you want, paste the exact details and I will craft a step-by-step plan.";
+        }
+        if(lowered.startsWith('what') || lowered.includes(' what ')) {
+          return "In short: " + emphasize(extractKey(text)) + ". If you'd like more depth, tell me which part to expand.";
+        }
+        if(lowered.startsWith('why') || lowered.includes(' why ')) {
+          return "Because of the core causes: context, constraints, and trade-offs. Provide the specifics and I will analyze possible reasons.";
+        }
+        // default: echo key points + small suggestion
+        const key = extractKey(text);
+        return `${key} — try starting with a small experiment: outline one step, run it, then iterate.`;
+      }
+
+      // small helpers to extract key phrase
+      function extractKey(t){
+        // pick first 8-10 words as a "summary"
+        const words = t.split(/\s+/).filter(Boolean);
+        if(words.length <= 10) return words.join(' ');
+        return words.slice(0,10).join(' ') + '...';
+      }
+      function emphasize(s){ return s.charAt(0).toUpperCase() + s.slice(1) }
+
+      // Send workflow
+      async function handleSend(){
+        const text = promptEl.value.trim();
+        if(!text) return;
+        // push user message
+        pushMessage('user', text);
+        promptEl.value = '';
+        promptEl.focus();
+        // simulate assistant
+        await simulateResponse(text);
+      }
+
+      // keyboard support
+      promptEl.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' && !e.shiftKey){
+          e.preventDefault();
+          sendBtn.click();
+        }
+      });
+
+      sendBtn.addEventListener('click', async ()=>{
+        sendBtn.disabled = true;
+        await handleSend();
+        sendBtn.disabled = false;
+      });
+
+      // new chat
+      newChatBtn.addEventListener('click', ()=>{
+        state.messages = [];
+        saveState();
+        renderMessages();
+      });
+
+      // clear chat (same as new)
+      clearBtn.addEventListener('click', ()=>{
+        if(confirm('Clear all conversation? This cannot be undone.')) {
+          state.messages = [];
+          saveState();
+          renderMessages();
+        }
+      });
+
+      // export
+      exportBtn.addEventListener('click', ()=>{
+        if(state.messages.length === 0) {
+          alert('No conversation to export.');
+          return;
+        }
+        let txt = 'MXU AI Conversation Export\\n\\n';
+        state.messages.forEach(m=>{
+          txt += `[${m.time}] ${m.role.toUpperCase()}:\\n${m.content}\\n\\n`;
+        });
+        // create blob and download
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'mxuai_conversation.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      // examples
+      exampleBtn.addEventListener('click', ()=>{
+        const examples = [
+          "How can I improve my website's load speed?",
+          "Explain in simple steps how to build an auth system.",
+          "Write a short polite reply to a customer asking for a refund.",
+          "What are realistic steps to learn machine learning in 3 months?"
+        ];
+        const pick = examples[Math.floor(Math.random()*examples.length)];
+        promptEl.value = pick;
+        promptEl.focus();
+      });
+
+      // About/system info
+      document.getElementById('systemInfoBtn').addEventListener('click', ()=>{
+        alert('MXU AI — Local demo\nNo backend. Demo responses are generated locally in your browser.');
+      });
+
+      // init storage and render
+      loadState();
+      renderMessages();
+
+      // Attempt to load user's uploaded image path if available (common local path when using the Playground)
+      // If the file name "logo.jpg" fails, user can rename the image to logo.jpg or edit the src attribute.
+      // This bit does not break if path unavailable.
+      // (No network calls, local file loading depends on browser file location.)
+      siteLogo.addEventListener('error', ()=>{ /* silent */ });
+
+      // small a11y focus
+      promptEl.focus();
+    })();
+  </script>
+</body>
+</html>
